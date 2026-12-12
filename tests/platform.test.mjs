@@ -73,7 +73,7 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   const common = {
     modules: true,
     compatibilityDate: "2026-12-01",
-    r2Buckets: { HOMEWORK_PAGES: "homework-pages" },
+    r2Buckets: { HOMEWORK_PAGES: "hw-english" },
     resourcePersistencePath: dir,
     logRequests: false,
     cf: false,

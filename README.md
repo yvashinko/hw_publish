@@ -47,13 +47,13 @@ node --env-file=workers/hw-mcp/.dev.vars tests/smoke.mjs
 ```bash
 npx wrangler login
 npx wrangler whoami
-npx wrangler r2 bucket create homework-pages
+npx wrangler r2 bucket info hw-english
 npx wrangler deploy --config workers/hw-pages/wrangler.toml
 npx wrangler deploy --config workers/hw-mcp/wrangler.toml
 npx wrangler secret put MCP_PATH_SECRET --config workers/hw-mcp/wrangler.toml
 ```
 
-Создавайте бакет только если он отсутствует. Оставьте r2.dev и публичные домены бакета отключёнными. До установки секрета MCP возвращает 404. Используйте новый случайный секрет из 32 байт в hex из менеджера паролей, вводите через интерактивный запрос Wrangler. Не копируйте локальный ключ. Для ротации повторите secret put, обновите подключение и убедитесь, что старый путь возвращает 404. Исключите URL из логов и трассировок. Перед расширением доступа внедрите OAuth.
+Проверьте, что выбран существующий бакет `hw-english`. Оставьте r2.dev и публичные домены бакета отключёнными. До установки секрета MCP возвращает 404. Используйте новый случайный секрет из 32 байт в hex из менеджера паролей, вводите через интерактивный запрос Wrangler. Не копируйте локальный ключ. Для ротации повторите secret put, обновите подключение и убедитесь, что старый путь возвращает 404. Исключите URL из логов и трассировок. Перед расширением доступа внедрите OAuth.
 
 В Dashboard → Workers → Settings → Domains & Routes добавьте Custom Domain для каждого Worker. Для hw-pages используйте hw.olga-english-tutor.com, для hw-mcp используйте mcp.olga-english-tutor.com. Проверьте TLS, неизменность лендинга, отключение workers.dev и preview URLs.
 
@@ -61,10 +61,10 @@ npx wrangler secret put MCP_PATH_SECRET --config workers/hw-mcp/wrangler.toml
 
 ```bash
 id=$(openssl rand -hex 16)
-npx wrangler r2 object put "homework-pages/pages/$id.html" --remote --file examples/a2-grammar.html --content-type 'text/html; charset=utf-8'
+npx wrangler r2 object put "hw-english/pages/$id.html" --remote --file examples/a2-grammar.html --content-type 'text/html; charset=utf-8'
 curl -fsSI "https://hw.olga-english-tutor.com/$id"
 # Только после проверки конкретного тестового объекта и согласования удаления
-npx wrangler r2 object delete "homework-pages/pages/$id.html" --remote
+npx wrangler r2 object delete "hw-english/pages/$id.html" --remote
 ```
 
 В ChatGPT → Plugins → Add custom MCP server выберите Server URL, укажите https://mcp.olga-english-tutor.com/<secret>/mcp с подстановкой секрета только в интерфейсе подключения. Выберите No authentication. Секретный путь временно выполняет роль bearer-токена. Проверьте обнаружение обоих инструментов и вызов ping. Попросите создать и опубликовать задание A2, подтвердите запись и откройте фактический URL в независимом браузере. Если клиент запрещает запись, зафиксируйте сообщение без URL и секретов. До успешной проверки доступность публикации через ChatGPT Plus остаётся неподтверждённой.

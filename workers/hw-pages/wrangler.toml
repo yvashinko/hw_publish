@@ -9,4 +9,4 @@ enabled = false
 
 [[r2_buckets]]
 binding = "HOMEWORK_PAGES"
-bucket_name = "homework-pages"
+bucket_name = "hw-english"
