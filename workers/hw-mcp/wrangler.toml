@@ -1,0 +1,20 @@
+name = "hw-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[r2_buckets]]
+binding = "HOMEWORK_PAGES"
+bucket_name = "homework-pages"
+
+[vars]
+PUBLIC_BASE_URL = "https://hw.olga-english-tutor.com"
+
+[[ratelimits]]
+name = "PUBLISH_LIMIT"
+namespace_id = "63218"
+simple = { limit = 10, period = 60 }

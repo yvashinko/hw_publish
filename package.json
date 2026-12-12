@@ -1,0 +1,27 @@
+{
+  "name": "hw-publish",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261210.1",
+    "miniflare": "5.20261208.1",
+    "playwright": "1.66.0",
+    "prettier": "3.10.2",
+    "typescript": "5.9.3",
+    "wrangler": "4.173.1"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "npm run typecheck && npm run build && node --test tests/*.test.mjs",
+    "dev:pages": "wrangler dev --local --persist-to .wrangler/state --log-level error --port 8787 --config workers/hw-pages/wrangler.toml",
+    "build:pages": "wrangler deploy --dry-run --outdir \"$PWD\"/dist/pages --config workers/hw-pages/wrangler.toml",
+    "dev:mcp": "wrangler dev --local --persist-to .wrangler/state --log-level error --port 8798 --inspector-port 9258 --config workers/hw-mcp/wrangler.toml --var PUBLIC_BASE_URL:http://127.0.0.1:8787",
+    "build:mcp": "wrangler deploy --dry-run --outdir \"$PWD\"/dist/mcp --config workers/hw-mcp/wrangler.toml",
+    "build": "npm run build:pages && npm run build:mcp"
+  }
+}

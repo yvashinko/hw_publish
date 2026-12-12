@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Habits &amp; happenings · A2</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: auto;
+        max-width: 760px;
+        padding: 24px 5%;
+        font: 17px/1.5 system-ui;
+        color: #294b40;
+      }
+      header,
+      footer,
+      section div {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        font-weight: bold;
+        border-bottom: 1px solid #ccd9d1;
+        padding-bottom: 16px;
+      }
+      strong,
+      aside {
+        background: #edf3ef;
+        border-radius: 12px;
+        padding: 10px 16px;
+      }
+      h1 {
+        font: normal clamp(36px, 7vw, 56px)/1.08 Georgia;
+        margin: 32px 0 16px;
+      }
+      aside {
+        border-left: 4px solid #496d62;
+      }
+      section {
+        padding: 18px 0;
+        border-bottom: 1px solid #ccd9d1;
+      }
+      h2 {
+        font-size: 20px;
+        margin: 0;
+      }
+      label {
+        display: block;
+        margin-top: 16px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        color: inherit;
+        background: white;
+        border: 1px solid #496d62;
+        border-radius: 9px;
+        padding: 10px 14px;
+        max-width: 100%;
+      }
+      input,
+      select {
+        display: block;
+        width: 100%;
+        margin-top: 6px;
+      }
+      button {
+        cursor: pointer;
+      }
+      #check {
+        background: #294b40;
+        color: white;
+      }
+      footer {
+        padding: 24px 0;
+      }
+      small {
+        display: block;
+        font-weight: 600;
+        color: #276344;
+      }
+      [aria-invalid="true"],
+      [aria-invalid="true"] + small {
+        border-color: #9c381e;
+        color: #9c381e;
+      }
+      :focus-visible {
+        outline: 3px solid #b67717;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>Olga English Tutor <strong>A2 · Grammar</strong></header>
+    <main>
+      <h1>Present Simple or<br />Present Continuous?</h1>
+      <aside>
+        Use the simple form for routines and the continuous form for actions
+        happening now.
+      </aside>
+      <section>
+        <div>
+          <h2>01 &nbsp; Choose the correct verb</h2>
+          <output></output>
+        </div>
+        <label
+          >Every Friday, Mia ___ to the pool.
+          <select data-key="walks">
+            <option value="">Choose…</option>
+            <option>walks</option>
+            <option>is walking</option></select
+          ><small></small
+        ></label>
+        <label
+          >Look! She ___ across the lake.
+          <select data-key="is swimming">
+            <option value="">Choose…</option>
+            <option>swims</option>
+            <option>is swimming</option></select
+          ><small></small
+        ></label>
+      </section>
+      <section>
+        <div>
+          <h2>02 &nbsp; Complete the sentences</h2>
+          <output></output>
+        </div>
+        <label
+          >We ___ (not play) tennis on Mondays.<input
+            data-key="do not play|don't play" /><small></small
+        ></label>
+        <label
+          >Right now the boys ___ (run) in the park.<input
+            data-key="are running" /><small></small
+        ></label>
+      </section>
+      <footer>
+        <button id="check">Check my answers</button
+        ><button id="reset">Try again</button
+        ><output id="total" aria-live="polite"></output>
+      </footer>
+    </main>
+    <script>
+      const fields = document.querySelectorAll("[data-key]");
+      const total = document.querySelector("#total");
+      function normalize(text) {
+        return text
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .replace(/[’‘]/g, "'");
+      }
+      document.querySelector("#check").onclick = () => {
+        let score = 0,
+          blank = 0;
+        for (const section of document.querySelectorAll("section")) {
+          let points = 0;
+          const items = section.querySelectorAll("[data-key]");
+          for (const field of items) {
+            const answer = normalize(field.value);
+            const keys = field.dataset.key.split("|");
+            const correct = keys.includes(answer);
+            if (correct) points++;
+            if (!answer) blank++;
+            field.setAttribute("aria-invalid", String(!correct));
+            field.nextElementSibling.textContent = correct
+              ? "Correct!"
+              : (answer ? "Incorrect" : "Unanswered") +
+                ". Answer: " +
+                keys.join(" or ");
+          }
+          section.querySelector("output").textContent =
+            points + " / " + items.length;
+          score += points;
+        }
+        total.textContent =
+          "Total: " + score + " / " + fields.length + " · Unanswered: " + blank;
+      };
+      document.querySelector("#reset").onclick = () => {
+        for (const field of fields) {
+          field.value = "";
+          field.removeAttribute("aria-invalid");
+          field.nextElementSibling.textContent = "";
+        }
+        for (const out of document.querySelectorAll("output"))
+          out.textContent = "";
+        fields[0].focus();
+      };
+    </script>
+  </body>
+</html>
