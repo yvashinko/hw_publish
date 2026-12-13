@@ -343,16 +343,11 @@
         font-weight: 600;
       }
       .answer-key {
-        background: var(--cream);
-        padding: 1rem 1rem 1rem 3rem;
-        border-radius: 0.65rem;
-        margin: 1rem 0 0;
-      }
-      .answer-key li + li {
-        margin-top: 0.55rem;
-      }
-      .answer-key li::marker {
-        font-weight: 700;
+        background: #e7f2eb;
+        border-left: 3px solid #487861;
+        padding: 0.55rem 0.8rem;
+        border-radius: 0.4rem;
+        margin-top: 0.65rem;
       }
       @media (max-width: 480px) {
         .actions button {
@@ -371,7 +366,7 @@
       <div>
         <div class="meta"><span>{{level}}</span>{{subtitle}}</div>
         <h1>{{title}}</h1>
-        <div>{{grammar}} · {{minutes}} min</div>
+        <div>{{grammar}}</div>
         <nav aria-label="Exercises"></nav>
       </div>
     </header>
@@ -436,6 +431,7 @@
           for (const word of bank[1].split(/[,;]/))
             add(words, "span", word.trim());
         } else add(section, "p", instruction);
+        const keys = [];
         questions.forEach(
           ({ text: prompt, answers, explanation: hint, options }) => {
             const index = rows.length,
@@ -478,6 +474,11 @@
             }
             const feedback = add(box, "div", "", "feedback");
             feedback.id = "f" + n;
+            const keyLine = add(box, "div", "", "answer-key");
+            keyLine.id = "answer-" + n;
+            add(keyLine, "b", answers.length === 1 ? "Answer: " : "Answers: ");
+            keyLine.append(answers.join(" / "));
+            keys.push(keyLine);
             box
               .querySelectorAll("input,textarea")
               .forEach((el) =>
@@ -488,6 +489,7 @@
               answers,
               hint,
               feedback,
+              keyLine,
               read: () =>
                 box.querySelector(choice ? "input:checked" : "input,textarea")
                   ?.value || "",
@@ -504,19 +506,18 @@
         );
         const show = add(actions, "button", "", "show-answers");
         const score = add(actions, "output");
-        const list = add(section, "ol", "", "answer-key");
-        list.id = section.id + "-answers";
-        list.start = rows.length - questions.length + 1;
-        for (const q of questions) add(list, "li", q.answers.join(" / "));
-        show.setAttribute("aria-controls", list.id);
+        show.setAttribute("aria-controls", keys.map((k) => k.id).join(" "));
         function reveal(open) {
-          list.hidden = !open;
+          for (const k of keys) k.hidden = !open;
           show.textContent = open ? "Hide answers" : "Show answers";
           show.setAttribute("aria-expanded", String(open));
         }
         reveal(false);
         controls.push({ score, reveal });
-        show.onclick = () => reveal(list.hidden);
+        show.onclick = () => {
+          reveal(keys[0].hidden);
+          if (!result.hidden) update(true);
+        };
         checkButton.onclick = () => {
           checked[i] = true;
           update(!result.hidden);
@@ -540,7 +541,8 @@
         } catch {}
         const points = groups.map(() => 0);
         let correct = 0;
-        rows.forEach(({ feedback, answers, hint, i }, j) => {
+        rows.forEach(({ feedback, keyLine, answers, hint, i }, j) => {
+          const includeAnswer = check && keyLine.hidden;
           const value = norm(values[j]),
             ok = answers.map(norm).includes(value);
           feedback.textContent = "";
@@ -554,8 +556,8 @@
           } else
             feedback.textContent =
               (value ? "Try again. " : "Unanswered. ") +
-              (check ? "Answer: " + answers[0] : "") +
-              (hint ? (check ? " — " : "") + hint : "");
+              (includeAnswer ? "Answer: " + answers[0] : "") +
+              (hint ? (includeAnswer ? " — " : "") + hint : "");
         });
         scores.forEach((s, i) => {
           const value = points[i] + "/" + groups[i].questions.length;

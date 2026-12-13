@@ -420,9 +420,18 @@ test("Streamable HTTP → R2 → student page", async (t) => {
         assert.equal(await ui.locator(".empty").count(), 1);
         assert.equal(await ui.locator("#result").isVisible(), false);
         await second.locator(".show-answers").click();
-        assert.equal(await ui.locator(".answer-key:visible").count(), 1);
+        assert.doesNotMatch(await ui.innerText("header"), /\d+\s*min/i);
+        assert.equal(await ui.locator(".answer-key:visible").count(), 2);
+        assert.equal(
+          await second.locator(".q > .answer-key:visible").count(),
+          2,
+        );
         assert.match(
-          await second.locator(".answer-key").innerText(),
+          await second.locator(".q").nth(1).locator(".answer-key").innerText(),
+          /saw/,
+        );
+        assert.match(
+          await second.locator(".answer-key").first().innerText(),
           /visited/,
         );
         assert.equal(await inputs.first().inputValue(), "wrong");

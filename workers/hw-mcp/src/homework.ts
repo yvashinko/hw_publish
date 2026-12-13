@@ -92,7 +92,6 @@ function prepare(lesson: Lesson) {
     title: escape(lesson.title),
     level: lesson.level,
     grammar: escape(lesson.grammar),
-    minutes: String(lesson.estimatedMinutes),
     subtitle: lesson.subtitle
       ? "<aside>" + escape(lesson.subtitle) + "</aside>"
       : "",
