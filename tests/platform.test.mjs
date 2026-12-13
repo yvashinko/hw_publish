@@ -14,6 +14,7 @@ import { publish } from "../workers/hw-mcp/src/storage.ts";
 
 const html = await readFile("examples/a2-grammar.html", "utf8");
 const args = { title: "Grammar", level: "A2", html };
+const lesson = JSON.parse(await readFile("examples/homework.json", "utf8"));
 const secret = randomBytes(32).toString("hex");
 
 test("fail closed, storage failure and collision handling", async () => {
@@ -42,30 +43,36 @@ test("fail closed, storage failure and collision handling", async () => {
   };
   await assert.rejects(publish(bucket, html, "Test"), /offline/);
   assert.equal(calls, 2);
-  const response = await mcpWorker.fetch(
-    new Request(path, {
-      method: "POST",
-      headers: {
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "tools/call",
-        params: { name: "publish_html", arguments: args },
+  for (const [name, input] of [
+    ["publish_html", args],
+    ["publish_homework", lesson],
+  ]) {
+    const response = await mcpWorker.fetch(
+      new Request(path, {
+        method: "POST",
+        headers: {
+          accept: "application/json, text/event-stream",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: input },
+        }),
       }),
-    }),
-    {
-      HOMEWORK_PAGES: bucket,
-      MCP_PATH_SECRET: secret,
-      PUBLISH_LIMIT: { limit: async () => ({ success: true }) },
-    },
-  );
-  const { result } = await response.json();
-  assert.equal(calls, 3);
-  assert.equal(result.isError, true);
-  assert.doesNotMatch(JSON.stringify(result), /offline|https:/);
+      {
+        HOMEWORK_PAGES: bucket,
+        MCP_PATH_SECRET: secret,
+        PUBLISH_LIMIT: { limit: async () => ({ success: true }) },
+      },
+    );
+    const { result } = await response.json();
+
+    assert.equal(result.isError, true);
+    assert.doesNotMatch(JSON.stringify(result), /offline|https:/);
+  }
+  assert.equal(calls, 4);
 });
 
 test("Streamable HTTP → R2 → student page", async (t) => {
@@ -92,13 +99,22 @@ test("Streamable HTTP → R2 → student page", async (t) => {
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
         "base64",
       );
+  const header = await readFile(process.env.HEADER_PNG || "tests/header.png");
   const server = new Miniflare(
     convertV4MiniflareOptions({
       ...common,
       scriptPath: "dist/mcp/index.js",
+      images: { binding: "IMAGES" },
       outboundService: async (req) => {
         const path = new URL(req.url).pathname;
         outbound.push(path);
+        if (path === "/slow") {
+          await new Promise((resolve) => setTimeout(resolve, 5600));
+          return new Response(header);
+        }
+        if (path === "/corrupt") return new Response(header.subarray(0, 48));
+
+        if (path === "/header") return new Response(header);
         if (path === "/redirect")
           return Response.redirect("https://other.blob.core.windows.net/ok");
         return new Response(
@@ -113,7 +129,7 @@ test("Streamable HTTP → R2 → student page", async (t) => {
       ratelimits: {
         PUBLISH_LIMIT: {
           namespace_id: "63218",
-          simple: { limit: 10, period: 60 },
+          simple: { limit: 30, period: 60 },
         },
       },
     }),
@@ -143,6 +159,7 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map((x) => x.name).sort(), [
     "ping",
+    "publish_homework",
     "publish_html",
     "test_image_upload",
   ]);
@@ -259,6 +276,96 @@ test("Streamable HTTP → R2 → student page", async (t) => {
     "/" + "0".repeat(32),
   ])
     assert.equal((await fetch(base + path)).status, 404);
+
+  const homework = (extra = {}) =>
+    client.callTool({
+      name: "publish_homework",
+      arguments: { ...lesson, ...extra },
+    });
+  const ref = (path) => ({
+    file_id: "file-test",
+    download_url: "https://" + azure + path + "?sig=private",
+  });
+  for (const invalid of [
+    { html: "x" },
+    { level: "A9" },
+    {
+      exercises: [
+        {
+          ...lesson.exercises[0],
+          questions: [{ text: "Which?", options: ["x", "y"], answer: "z" }],
+        },
+      ],
+    },
+  ]) {
+    assert.equal((await homework(invalid)).isError, true);
+  }
+  const schema = tools.find((t) => t.name === "publish_homework");
+  assert.equal(schema.annotations.readOnlyHint, false);
+  assert.deepEqual(schema._meta["openai/fileParams"], ["image"]);
+  assert.equal(schema.inputSchema.required.includes("image"), false);
+  const before = (await bucket.list()).objects.length;
+  const illustrated = (await homework({ image: ref("/header") }))
+    .structuredContent;
+  assert.equal(illustrated?.imageIncluded, true);
+  assert.equal(
+    Date.parse(illustrated.expiresAt) - Date.parse(illustrated.createdAt),
+    30 * 86400000,
+  );
+  const doc = await (await fetch(illustrated.url)).text();
+  assert.match(doc, /data:image\/webp;base64,/);
+  assert.doesNotMatch(doc, /sig=private|file-test|QUESTIONS|{{title}}/);
+  assert.ok(Buffer.byteLength(doc) <= 524288);
+  const thumbnail = Buffer.from(
+    doc.match(/data:image\/webp;base64,([^"]+)/)[1],
+    "base64",
+  );
+  assert.ok(thumbnail.length <= 120 * 1024);
+  t.diagnostic(
+    "Source " +
+      header.length +
+      " B, WebP " +
+      thumbnail.length +
+      " B, HTML " +
+      Buffer.byteLength(doc) +
+      " B",
+  );
+
+  const attack = "</script><script>window.injected=true</script>";
+  const compact = (
+    await homework({
+      subtitle: undefined,
+      title: attack,
+      image: ref("/bad"),
+      exercises: [
+        {
+          ...lesson.exercises[1],
+          questions: [{ text: attack + " ___", answer: "x" }],
+        },
+      ],
+    })
+  ).structuredContent;
+  assert.equal(compact.imageIncluded, false);
+  const plain = await (await fetch(compact.url)).text();
+  assert.ok(!plain.includes(attack));
+  assert.doesNotMatch(plain, /<img|<aside|sig=private/);
+  const failures = [
+    undefined,
+    {},
+    ref("/redirect"),
+    ref("/large"),
+    ref("/slow"),
+    ref("/corrupt"),
+    { file_id: "x", download_url: "https://invalid.example/a" },
+  ];
+  for (const image of failures) {
+    const result = await homework({ image });
+    assert.equal(result.structuredContent?.imageIncluded, false);
+  }
+  assert.equal(
+    (await bucket.list()).objects.length,
+    before + 2 + failures.length,
+  );
   if (process.env.BROWSER) {
     const engine = process.env.BROWSER === "firefox" ? firefox : chromium;
     const browser = await engine.launch({
@@ -266,6 +373,56 @@ test("Streamable HTTP → R2 → student page", async (t) => {
     });
     try {
       for (const width of [360, 1280]) {
+        const ui = await browser.newPage({ viewport: { width, height: 800 } });
+        const errors = [];
+        ui.on("pageerror", (e) => errors.push(e.message));
+        ui.on("request", (r) => {
+          if (r.resourceType() !== "document") errors.push(r.resourceType());
+        });
+        await ui.goto(illustrated.url);
+        await ui.evaluate(async () => {
+          await document.fonts.ready;
+          await document.images[0].decode();
+        });
+        assert.ok(
+          await ui.evaluate(
+            () =>
+              document.images[0].naturalWidth <= 768 &&
+              document.images[0].naturalHeight <= 448 &&
+              document.body.scrollWidth <= innerWidth,
+          ),
+        );
+        if (process.env.PREVIEW_DIR)
+          await ui.screenshot({
+            path: process.env.PREVIEW_DIR + "/" + width + ".png",
+            fullPage: true,
+          });
+        await ui.locator("label").nth(1).click();
+        await ui.reload();
+        assert.equal(await ui.locator(":checked").count(), 1);
+        const inputs = ui.locator("input[type=text]");
+        await inputs.first().fill("wrong");
+        await ui.click("#check");
+        assert.equal(await ui.innerText("strong"), "17%");
+        assert.equal(await ui.locator(".empty").count(), 4);
+        await ui.click("#check");
+        await ui.locator("label").nth(3).click();
+        for (const [i, v] of [
+          "Visited",
+          "SAW",
+          " Dino   didn't stay at a hotel ",
+          "He took the train.",
+        ].entries())
+          await inputs.nth(i).fill(v);
+        await ui.click("#check");
+        assert.equal(await ui.innerText("strong"), "100%");
+        await ui.click("#reset");
+        assert.equal(await ui.locator(":checked").count(), 0);
+        await ui.goto(compact.url);
+        assert.equal(await ui.evaluate(() => !!window.injected), false);
+        assert.equal(await ui.locator("img").count(), 0);
+        assert.deepEqual(errors, []);
+        await ui.close();
         const tab = await browser.newPage({ viewport: { width, height: 800 } });
         const requests = [];
         tab.on("request", (req) => requests.push(req.url()));

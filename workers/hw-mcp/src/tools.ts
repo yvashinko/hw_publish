@@ -1,9 +1,11 @@
+import { homework, renderHomework } from "./homework";
 import { registerImageProbe } from "./image-probe";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { publish } from "./storage";
 
 export interface Env {
+  IMAGES?: ImagesBinding;
   HOMEWORK_PAGES: R2Bucket;
   PUBLIC_BASE_URL: string;
   MCP_PATH_SECRET?: string;
@@ -91,6 +93,64 @@ export function createServer(env: Env) {
           success: true,
           ...page,
           url: env.PUBLIC_BASE_URL + "/" + page.id,
+        });
+      } catch {
+        return failure(
+          "Publication could not be confirmed. Check storage before retrying.",
+        );
+      }
+    },
+  );
+  server.registerTool(
+    "publish_homework",
+    {
+      description:
+        "Preferred for standard interactive English homework. Publish only on explicit request. Provide plain JSON content, no HTML, CSS, JS or personal data. Optional decorative image only if appropriate and already available. If generation fails, omit image. If imageIncluded is false, still return the published URL and do not republish.",
+      inputSchema: homework,
+      _meta: { "openai/fileParams": ["image"] },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+      },
+      outputSchema: {
+        success: z.boolean(),
+        id: z.string(),
+        url: z.string(),
+        title,
+        level: z.string(),
+        createdAt: z.string(),
+        updatedAt: z.string(),
+        expiresAt: z.string(),
+        imageIncluded: z.boolean(),
+      },
+    },
+    async (lesson) => {
+      try {
+        if (!(await env.PUBLISH_LIMIT.limit({ key: "teacher" })).success)
+          return failure("Publication limit reached. Wait one minute.");
+        const rendered = await renderHomework(lesson, env.IMAGES).catch(
+          () => null,
+        );
+        if (!rendered)
+          return failure(
+            "Check options, answers and ___ gaps. Limit 100 questions and 512 KiB per page.",
+          );
+        const page = await publish(
+          env.HOMEWORK_PAGES,
+          rendered.html,
+          lesson.title,
+          lesson.level,
+        );
+        return success({
+          ...page,
+          level: lesson.level,
+          success: true,
+          url: env.PUBLIC_BASE_URL + "/" + page.id,
+          imageIncluded: rendered.imageIncluded,
+          expiresAt: new Date(
+            Date.parse(page.createdAt) + 30 * 86400000,
+          ).toISOString(),
         });
       } catch {
         return failure(

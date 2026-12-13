@@ -18,3 +18,9 @@ PUBLIC_BASE_URL = "https://hw.olga-english-tutor.com"
 name = "PUBLISH_LIMIT"
 namespace_id = "63218"
 simple = { limit = 10, period = 60 }
+
+[images]
+binding = "IMAGES"
+
+[build]
+command = "node workers/hw-mcp/bundle-template.mjs"

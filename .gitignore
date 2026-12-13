@@ -4,3 +4,4 @@ node_modules/
 !.dev.vars.example
 .env*
 dist/
+/workers/hw-mcp/src/template.generated.js

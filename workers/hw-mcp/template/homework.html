@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+  /><title>{{title}} · Olga English Tutor</title>
+  <style>
+    /* SansM */
+    /* Serif4 */
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      padding: 0 2.8% 2%;
+      max-width: 1024px;
+      background: #fcfaf6;
+      color: #0b3329;
+      font:
+        500 clamp(18px, 2.7vw, 25px)/1.35 Serif4,
+        Georgia,
+        serif;
+    }
+    header,
+    .meter,
+    footer,
+    h2,
+    .opts,
+    #result {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1.6px solid;
+      padding: 0.24em 0 0.32em;
+      font-size: clamp(19px, 4vw, 39px);
+      letter-spacing: -0.04em;
+    }
+    header svg {
+      width: 3.3em;
+      margin-right: 0.24em;
+    }
+    header span {
+      flex: 1;
+    }
+    small,
+    h2 b {
+      background: #dde5d7;
+      border-radius: 50px;
+    }
+    small {
+      padding: 0.32em 1.15em;
+      font-size: 0.57em;
+      letter-spacing: 0;
+    }
+    article {
+      margin-top: 2.8%;
+      position: relative;
+      background: #eaf0e7;
+      border-radius: 1em;
+      overflow: hidden;
+      padding: 4% 4% 7%;
+      isolation: isolate;
+    }
+    img {
+      position: absolute;
+      right: 0;
+      top: 0;
+      width: 62%;
+      height: 100%;
+      object-fit: cover;
+      z-index: -1;
+      mask-image: linear-gradient(90deg, transparent, #000 15%);
+      mix-blend-mode: multiply;
+    }
+    aside {
+      font:
+        700 0.82em SansM,
+        sans-serif;
+      letter-spacing: 0.18em;
+      margin-left: 0.24em;
+    }
+    h1 {
+      font-size: clamp(36px, 7.3vw, 74px);
+      line-height: 0.98;
+      font-weight: 600;
+      letter-spacing: -0.055em;
+      margin: 0.27em 0 0.16em;
+    }
+    article div {
+      font-size: 1.1em;
+    }
+    .meter {
+      gap: 2.6%;
+      margin: 2.6% 0.5% 3.4%;
+    }
+    .meter span {
+      font-size: 0.88em;
+    }
+    progress {
+      appearance: none;
+      flex: 1;
+      min-width: 0;
+      width: 0;
+      height: 0.8em;
+      border: none;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #d3dfd6;
+      color: #215645;
+    }
+    progress::-webkit-progress-bar {
+      background: #d3dfd6;
+    }
+    progress::-webkit-progress-value {
+      background: #215645;
+      border-radius: 20px;
+    }
+    section {
+      border: 1px solid #47736a;
+      border-radius: 0.72em;
+      background: #fffefd;
+      padding: 1.8% 3% 3%;
+      margin-bottom: 2.45%;
+    }
+    h2 {
+      gap: 0.7em;
+      font-size: clamp(22px, 4.1vw, 41px);
+      letter-spacing: -0.04em;
+      font-weight: 600;
+      line-height: 1.13;
+      margin: 0;
+    }
+    h2 b {
+      font-size: 0.75em;
+      min-width: 2em;
+      line-height: 1.9;
+      text-align: center;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    h2 span {
+      margin-left: auto;
+      font: 700 16px SansM;
+      letter-spacing: 0;
+      white-space: nowrap;
+    }
+    .q {
+      position: relative;
+      padding-left: 6%;
+      margin-top: 2.1%;
+      color: #131916;
+      font:
+        600 clamp(17px, 2.65vw, 26px)/1.55 SansM,
+        sans-serif;
+    }
+    .q:before {
+      content: attr(data-n) ".";
+      position: absolute;
+      left: 1.4%;
+    }
+    .opts {
+      gap: 5%;
+      margin-top: 1.6%;
+    }
+    .opts label {
+      position: relative;
+      cursor: pointer;
+      width: 23.3%;
+      border: 1px solid #729282;
+      border-radius: 50px;
+      padding: 0.16em 0.75em 0.16em 2.65em;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+    }
+    .opts input {
+      appearance: none;
+      position: absolute;
+      left: 12%;
+      margin: 0;
+      width: 0.86em;
+      height: 0.86em;
+      border: 1.5px solid #104433;
+      border-radius: 50%;
+      font: inherit;
+    }
+    label:has(:checked) {
+      background: #194e3f;
+      color: white;
+    }
+    input:checked {
+      border: 0.25em solid white;
+    }
+    label:has(:focus-visible) {
+      outline: 3px solid #be7826;
+    }
+    .opts label:hover {
+      box-shadow: 0 0 0 1px #215645;
+    }
+    .q:has(.opts) + .q {
+      margin-top: 3%;
+    }
+    input[type="text"] {
+      font: inherit;
+      color: #154937;
+      border: 1.4px solid #154937;
+      border-radius: 8px;
+      width: 26%;
+      margin: 0 0.6em;
+      height: 1.6em;
+      padding: 0 0.35em;
+      background: white;
+      min-height: 40px;
+    }
+    .long {
+      display: grid;
+      grid-template-columns: 39% 61%;
+      align-items: center;
+    }
+    .long input[type="text"] {
+      width: 100%;
+      margin: 0;
+    }
+    .feedback {
+      grid-column: 1/-1;
+      color: #963c23;
+      font-size: 0.74em;
+      overflow-wrap: anywhere;
+    }
+    .feedback:not(:empty) {
+      margin-top: 0.55em;
+    }
+    .ok {
+      color: #216240;
+    }
+    .empty {
+      color: #885600;
+    }
+    footer {
+      gap: 3%;
+      margin: 3% 0.4%;
+    }
+    button {
+      background: none;
+      border: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      min-height: 46px;
+      font-size: 1.15em;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      flex: 1;
+    }
+    #check {
+      background: linear-gradient(120deg, #225747, #183f32);
+      color: white;
+      border-radius: 0.48em;
+      padding: 0.35em;
+      font-size: 1.5em;
+      flex: 2.6;
+    }
+    button:hover {
+      filter: brightness(1.2);
+    }
+    #result {
+      background: #e5eee2;
+      border-radius: 16px;
+      padding: 1em;
+      gap: 1em;
+    }
+    #result[hidden] {
+      display: none;
+    }
+    strong {
+      background: conic-gradient(#245845 var(--pct), #c6d6c6 0);
+      padding: 6px;
+      border-radius: 50%;
+    }
+    strong span {
+      display: grid;
+      place-items: center;
+      background: white;
+      width: 3.2em;
+      height: 3.2em;
+      border-radius: 50%;
+    }
+    @media (max-width: 680px) {
+      body {
+        padding: 0 3% 5%;
+      }
+      header {
+        padding: 0.6em 0;
+      }
+      small {
+        padding: 0.5em 0.7em;
+        font-size: 0.6em;
+      }
+      article {
+        margin-top: 5%;
+        padding: 6% 3% 7%;
+        border-radius: 14px;
+      }
+      aside {
+        font-size: 0.57em;
+      }
+      h1 {
+        font-size: 8.6vw;
+        margin: 0.46em 0 0.36em;
+      }
+      article div {
+        font-size: 4vw;
+      }
+      img {
+        width: 54%;
+        object-position: 58% center;
+      }
+      .meter {
+        font-size: 16px;
+        margin: 5% 1%;
+      }
+      section {
+        padding: 4% 3.5% 5%;
+        margin-bottom: 4%;
+      }
+      h2 {
+        font-size: clamp(19px, 5.5vw, 26px);
+        gap: 0.45em;
+      }
+      h2 span {
+        font-size: 13px;
+      }
+      .q {
+        padding-left: 8%;
+        margin-top: 5% !important;
+        font-size: 16px;
+      }
+      .q:before {
+        left: 0;
+      }
+      .opts {
+        gap: 2%;
+        margin: 3% 0 0 -8%;
+      }
+      .opts label {
+        width: 32%;
+        padding: 0 0 0 1.85em;
+        font-size: clamp(14px, 4vw, 17px);
+      }
+      .opts input {
+        left: 8%;
+      }
+      input[type="text"] {
+        width: 6.4em;
+        margin: 0 0.3em;
+      }
+      .long {
+        display: block;
+      }
+      .long input[type="text"] {
+        margin-top: 7px;
+      }
+      footer {
+        gap: 0;
+      }
+      #check {
+        font-size: 1.05em;
+        flex: 2;
+      }
+      button {
+        font-size: 0.9em;
+        padding: 0;
+      }
+      #result {
+        font-size: 16px;
+      }
+    }
+
+    body {
+      overflow-wrap: anywhere;
+    }
+    article:has(img) > :not(img) {
+      max-width: 45%;
+    }
+    article:has(img) img {
+      mask-image: linear-gradient(90deg, transparent 7%, #000 26%);
+    }
+    article:not(:has(img)) {
+      padding: 3% 4%;
+    }
+    article:not(:has(img)) h1 {
+      font-size: clamp(28px, 6vw, 55px);
+      margin: 0.12em 0;
+      line-height: 1.15;
+    }
+    aside {
+      text-transform: uppercase;
+    }
+    .opts {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    .opts label {
+      width: auto;
+      min-width: 23%;
+      max-width: 100%;
+      padding-left: 2.3em;
+    }
+    .opts input {
+      left: 0.8em;
+    }
+    h2 span:empty {
+      display: none;
+    }
+    .long {
+      gap: 2%;
+      grid-template-columns: 37% 61%;
+    }
+    input[type="text"] {
+      min-width: 0;
+    }
+    @media (max-width: 680px) {
+      .opts label {
+        min-width: 32%;
+        padding-left: 1.7em;
+        padding-right: 0.3em;
+      }
+      .opts input {
+        left: 0.5em;
+      }
+      article:has(img) > :not(img) {
+        max-width: 51%;
+      }
+    }
+  </style>
+  <body>
+    <header>
+      <svg
+        viewBox="0 0 130 76"
+        fill="none"
+        stroke="#10382f"
+        stroke-linejoin="round"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <defs>
+          <g id="half">
+            <path
+              d="M65 70Q52 60 5 71L22 46L26 46 M65 67Q49 57 9 67L27 42Q55 39 65 61"
+              fill="#fffcf6"
+            />
+            <path
+              stroke-width=".8"
+              d="M27 48Q52 42 65 64M23 53Q50 46 65 65M20 58Q50 51 65 66M15 63Q45 55 65 67"
+            />
+            <path
+              d="M65 56Q61 40 49 37M49 37Q37 39 28 20Q49 22 49 37L28 20"
+              fill="#b9cbbd"
+            />
+          </g>
+        </defs>
+        <use href="#half" />
+        <use href="#half" transform="translate(130 0) scale(-1 1)" />
+        <path
+          d="M65 65Q63 30 71 23M65 41L60 32M60 32Q51 30 53 14Q67 23 60 32L53 14M71 23Q68 12 82 3Q83 17 71 23L82 3"
+          fill="#b9cbbd"
+        /></svg
+      ><span>Olga English Tutor</span><small>{{level}}　·　Grammar</small>
+    </header>
+    <article>
+      {{image}}{{subtitle}}
+      <h1>{{title}}</h1>
+      <div>{{grammar}} · {{minutes}} min</div>
+    </article>
+    <div class="meter">
+      Your progress<progress aria-label="Your progress"></progress
+      ><span id="count"></span>
+    </div>
+    <main></main>
+    <div id="result" hidden tabindex="-1" aria-live="polite"></div>
+    <footer>
+      <button id="check">Check my answers →</button
+      ><button id="reset">↺ Start over</button>
+    </footer>
+    <script>
+      const groups = /*QUESTIONS*/ [];
+      const $ = (s) => document.querySelector(s),
+        key = "oet-v1:" + location.pathname;
+      function add(parent, tag, text = "", cls = "") {
+        let el = document.createElement(tag);
+        el.className = cls;
+        el.textContent = text;
+        parent.append(el);
+        return el;
+      }
+      const norm = (v) =>
+        v
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .replace(/[’‘ʼ]/g, "'")
+          .replace(/[.]$/, "");
+      let saved = {};
+      try {
+        saved = JSON.parse(localStorage.getItem(key)) || {};
+      } catch {}
+      const rows = [],
+        scores = [];
+      groups.forEach(({ type, instruction: title, questions }, i) => {
+        const section = add($("main"), "section"),
+          heading = add(section, "h2");
+        add(heading, "b", String(i + 1).padStart(2, "0"));
+        heading.append(title);
+        scores.push(add(heading, "span"));
+        questions.forEach(
+          ({ text: prompt, answers, explanation: hint, options }) => {
+            const index = rows.length,
+              n = index + 1,
+              box = add(section, "div", "", "q"),
+              prev = saved.values?.[index] || "";
+            box.dataset.n = n;
+            const choice = ["multiple_choice", "true_false"].includes(type);
+            if (choice) {
+              box.append(prompt);
+              const list = add(box, "div", "", "opts");
+              list.role = "radiogroup";
+              list.setAttribute("aria-label", prompt);
+              for (const option of options || ["True", "False"]) {
+                const label = add(list, "label"),
+                  radio = add(label, "input");
+                Object.assign(radio, {
+                  type: "radio",
+                  value: option,
+                  name: "q" + n,
+                  checked: prev === option,
+                });
+                label.append(option);
+              }
+            } else {
+              const gap = type === "gap_fill",
+                [left, right] = gap ? prompt.split("___") : [prompt];
+              if (!gap) box.classList.add("long");
+              add(box, "span", left);
+              const field = add(box, "input");
+              field.type = "text";
+              field.autocapitalize = "off";
+              field.value = prev;
+              field.maxLength = 400;
+              field.autocomplete = "off";
+              field.spellcheck = false;
+              field.setAttribute("aria-label", prompt);
+              if (gap) box.append(right);
+            }
+            const feedback = add(box, "div", "", "feedback");
+            feedback.id = "f" + n;
+            box
+              .querySelectorAll("input")
+              .forEach((el) =>
+                el.setAttribute("aria-describedby", feedback.id),
+              );
+            rows.push({
+              box,
+              answers,
+              hint,
+              feedback,
+              read: () =>
+                box.querySelector(choice ? "input:checked" : "input")?.value ||
+                "",
+              i,
+            });
+          },
+        );
+      });
+      const result = $("#result"),
+        bar = $("progress");
+      function update(check = false) {
+        const values = rows.map((r) => r.read()),
+          total = rows.length,
+          done = values.filter((v) => v.trim()).length;
+        bar.max = total;
+        bar.value = done;
+        $("#count").textContent = done + " of " + total + " answered";
+        try {
+          localStorage.setItem(key, JSON.stringify({ values, check }));
+        } catch {}
+        const points = groups.map(() => 0);
+        let correct = 0;
+        rows.forEach(({ feedback, answers, hint, i }, j) => {
+          const value = norm(values[j]),
+            ok = answers.map(norm).includes(value);
+          feedback.textContent = "";
+          if (!check) return;
+          feedback.className = "feedback " + (ok ? "ok" : value ? "" : "empty");
+          if (ok) {
+            points[i]++;
+            correct++;
+            feedback.textContent = "✓ Correct";
+          } else
+            feedback.textContent =
+              (value ? "Try again. " : "Unanswered. ") +
+              "Answer: " +
+              answers[0] +
+              (hint ? " — " + hint : "");
+        });
+        scores.forEach(
+          (s, i) =>
+            (s.textContent = check
+              ? points[i] + "/" + groups[i].questions.length
+              : ""),
+        );
+        result.replaceChildren();
+        result.hidden = !check;
+        $("#check").textContent = check ? "Try again ↺" : "Check my answers →";
+        if (check) {
+          const pct = Math.round((correct / total) * 100);
+          result.style.setProperty("--pct", pct + "%");
+          add(add(result, "strong"), "span", pct + "%");
+          add(
+            result,
+            "div",
+            correct +
+              " of " +
+              total +
+              " correct. " +
+              (correct === total
+                ? "Brilliant work!"
+                : correct
+                  ? "Good effort! Review the notes and try again."
+                  : "Keep going! Use the hints and try again.") +
+              (done < total ? " " + (total - done) + " unanswered." : ""),
+          );
+        }
+      }
+      $("main").oninput = () => update();
+      $("#check").onclick = () => {
+        if (!result.hidden) {
+          let target =
+            $(".feedback:not(.ok)")?.parentElement.querySelector("input");
+          if (!target) return $("#reset").click();
+          update();
+          target.focus();
+          return;
+        }
+        update(true);
+        result.focus();
+      };
+      $("#reset").onclick = () => {
+        document
+          .querySelectorAll("input")
+          .forEach((el) =>
+            el.type === "radio" ? (el.checked = false) : (el.value = ""),
+          );
+        update();
+        scrollTo(0, 0);
+      };
+      update(saved.check === true);
+    </script>
+  </body>
+</html>

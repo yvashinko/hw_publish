@@ -1,0 +1,62 @@
+{
+  "title": "Dino in London",
+  "level": "A2",
+  "subtitle": "A little adventure",
+  "topic": "Travel",
+  "grammar": "Past Simple",
+  "estimatedMinutes": 10,
+  "exercises": [
+    {
+      "type": "multiple_choice",
+      "instruction": "Choose the correct verb",
+      "questions": [
+        {
+          "text": "Dino ___ to London last Friday.",
+          "options": ["go", "went", "gone"],
+          "answer": "went",
+          "explanation": "Go becomes went in the past."
+        }
+      ]
+    },
+    {
+      "type": "gap_fill",
+      "instruction": "Complete the sentences",
+      "questions": [
+        {
+          "text": "Dino ___ the British Museum. (visit)",
+          "answer": "visited",
+          "explanation": "Add -ed to visit."
+        },
+        { "text": "He ___ a red bus. (see)", "answer": "saw" }
+      ]
+    },
+    {
+      "type": "true_false",
+      "instruction": "True or false?",
+      "questions": [
+        { "text": "The past form of buy is bought.", "answer": "True" }
+      ]
+    },
+    {
+      "type": "sentence_transformation",
+      "instruction": "Make it negative",
+      "questions": [
+        {
+          "text": "Dino stayed at a hotel.",
+          "answer": [
+            "Dino didn’t stay at a hotel.",
+            "Dino did not stay at a hotel."
+          ],
+          "explanation": "Use the base form after didn’t."
+        }
+      ]
+    },
+    {
+      "type": "error_correction",
+      "instruction": "Correct the mistake",
+      "questions": [
+        { "text": "He taked the train.", "answer": "He took the train." }
+      ]
+    }
+  ]
+}

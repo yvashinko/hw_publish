@@ -3,10 +3,13 @@ import { z } from "zod";
 
 const limit = 8 * 1024 * 1024;
 
-async function inspect(url: URL) {
+export async function downloadImage(
+  url: URL,
+  signal = AbortSignal.timeout(10000),
+) {
   const response = await fetch(url.href, {
     redirect: "manual",
-    signal: AbortSignal.timeout(10000),
+    signal,
     cache: "no-store",
   });
   const reader = response.body?.getReader();
@@ -53,6 +56,11 @@ async function inspect(url: URL) {
           ? "image/webp"
           : null;
   if (!mimeType) throw Error();
+  return { bytes, mimeType };
+}
+async function inspect(url: URL) {
+  const { bytes, mimeType } = await downloadImage(url);
+  const size = bytes.length;
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   return {
     success: true,
@@ -84,23 +92,8 @@ export function registerImageProbe(server: McpServer) {
         isError: true,
         content: [{ type: "text" as const, text }],
       });
-      const url = URL.parse(image.download_url);
-      if (!url) return fail("INVALID_DOWNLOAD_URL");
-      if (url.protocol !== "https:") return fail("HTTPS_REQUIRED");
-      if (url.port) return fail("NONSTANDARD_PORT");
-      if (url.username || url.password) return fail("URL_CREDENTIALS");
-      if (
-        url.hostname !== "oaisdmntprdenmarkeast.blob.core.windows.net" &&
-        !/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)
-      ) {
-        // Only report a bounded DNS name. Never echo the signed request.
-        const host =
-          /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(url.hostname) &&
-          url.hostname.length <= 253
-            ? url.hostname
-            : "redacted";
-        return fail("UNSUPPORTED_HOST " + host);
-      }
+      const url = checkSource(image.download_url);
+      if (typeof url === "string") return fail(url);
       try {
         const data = await inspect(url);
         return {
@@ -114,4 +107,24 @@ export function registerImageProbe(server: McpServer) {
       }
     },
   );
+}
+export function checkSource(raw: string) {
+  const url = URL.parse(raw);
+  if (!url) return "INVALID_DOWNLOAD_URL";
+  if (url.protocol !== "https:") return "HTTPS_REQUIRED";
+  if (url.port) return "NONSTANDARD_PORT";
+  if (url.username || url.password) return "URL_CREDENTIALS";
+  if (
+    url.hostname !== "oaisdmntprdenmarkeast.blob.core.windows.net" &&
+    !/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)
+  ) {
+    // Only report a bounded DNS name. Never echo the signed request.
+    const host =
+      /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(url.hostname) &&
+      url.hostname.length <= 253
+        ? url.hostname
+        : "redacted";
+    return "UNSUPPORTED_HOST " + host;
+  }
+  return url;
 }
