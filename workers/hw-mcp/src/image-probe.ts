@@ -89,7 +89,10 @@ export function registerImageProbe(server: McpServer) {
       if (url.protocol !== "https:") return fail("HTTPS_REQUIRED");
       if (url.port) return fail("NONSTANDARD_PORT");
       if (url.username || url.password) return fail("URL_CREDENTIALS");
-      if (!/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)) {
+      if (
+        url.hostname !== "oaisdmntprdenmarkeast.blob.core.windows.net" &&
+        !/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)
+      ) {
         // Only report a bounded DNS name. Never echo the signed request.
         const host =
           /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(url.hostname) &&

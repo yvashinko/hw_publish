@@ -99,6 +99,8 @@ test("Streamable HTTP → R2 → student page", async (t) => {
       outboundService: async (req) => {
         const path = new URL(req.url).pathname;
         outbound.push(path);
+        if (path === "/redirect")
+          return Response.redirect("https://other.blob.core.windows.net/ok");
         return new Response(
           path === "/ok"
             ? fixture
@@ -186,6 +188,21 @@ test("Streamable HTTP → R2 → student page", async (t) => {
     assert.equal(failure.isError, true);
     assert.doesNotMatch(JSON.stringify(failure), /private/);
   }
+  const azure = "oaisdmntprdenmarkeast.blob.core.windows.net";
+  for (const host of [
+    "other.blob.core.windows.net",
+    "sub." + azure,
+    azure + ".invalid",
+  ]) {
+    const rejected = await upload("https://" + host + "/ok?sig=private");
+    assert.equal(rejected.content[0].text, "UNSUPPORTED_HOST " + host);
+  }
+  assert.equal(
+    (await upload("https://" + azure + "/redirect?sig=private")).isError,
+    true,
+  );
+  const azureResult = await upload("https://" + azure + "/ok?sig=private");
+  assert.doesNotMatch(JSON.stringify(azureResult), /private/);
   const resultProbe = await upload("https://files.oaiusercontent.com/ok");
   assert.deepEqual(resultProbe.structuredContent, {
     success: true,
@@ -193,7 +210,11 @@ test("Streamable HTTP → R2 → student page", async (t) => {
     bytes: fixture.length,
     sha256: createHash("sha256").update(fixture).digest("hex"),
   });
-  assert.deepEqual(outbound, ["/bad", "/large", "/ok"]);
+  assert.deepEqual(
+    azureResult.structuredContent,
+    resultProbe.structuredContent,
+  );
+  assert.deepEqual(outbound, ["/bad", "/large", "/redirect", "/ok", "/ok"]);
   for (const invalid of [
     { html: "<p>bad</p>" },
     { title: " " },
