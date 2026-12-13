@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
@@ -84,10 +85,28 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   );
   t.after(() => pages.dispose());
   const base = (await pages.ready).origin;
+  const outbound = [];
+  const fixture = process.env.PROBE_FIXTURE
+    ? await readFile(process.env.PROBE_FIXTURE)
+    : Buffer.from(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=",
+        "base64",
+      );
   const server = new Miniflare(
     convertV4MiniflareOptions({
       ...common,
       scriptPath: "dist/mcp/index.js",
+      outboundService: async (req) => {
+        const path = new URL(req.url).pathname;
+        outbound.push(path);
+        return new Response(
+          path === "/ok"
+            ? fixture
+            : path === "/large"
+              ? new Uint8Array(8388609)
+              : "not an image",
+        );
+      },
       bindings: { PUBLIC_BASE_URL: base, MCP_PATH_SECRET: secret },
       ratelimits: {
         PUBLISH_LIMIT: {
@@ -120,7 +139,11 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   t.after(() => client.close());
   await client.connect(new StreamableHTTPClientTransport(endpoint));
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((x) => x.name).sort(), ["ping", "publish_html"]);
+  assert.deepEqual(tools.map((x) => x.name).sort(), [
+    "ping",
+    "publish_html",
+    "test_image_upload",
+  ]);
   assert.equal(
     tools.find((x) => x.name === "publish_html").annotations.readOnlyHint,
     false,
@@ -132,6 +155,32 @@ test("Streamable HTTP → R2 → student page", async (t) => {
     { ok: true, service: "homework-mcp", version: "0.1.0" },
   );
   const bucket = await server.getR2Bucket("HOMEWORK_PAGES");
+  const probe = tools.find((t) => t.name === "test_image_upload");
+  assert.deepEqual(probe._meta["openai/fileParams"], ["image"]);
+  const upload = (download_url) =>
+    client.callTool({
+      name: probe.name,
+      arguments: { image: { file_id: "file-test", download_url } },
+    });
+  for (const url of [
+    "https://oaiusercontent.com.invalid/?private",
+    "https://user@oaiusercontent.com/?private",
+    "http://oaiusercontent.com/?private",
+    "https://files.oaiusercontent.com/bad?private",
+    "https://files.oaiusercontent.com/large?private",
+  ]) {
+    const failure = await upload(url);
+    assert.equal(failure.isError, true);
+    assert.doesNotMatch(JSON.stringify(failure), /private/);
+  }
+  const resultProbe = await upload("https://files.oaiusercontent.com/ok");
+  assert.deepEqual(resultProbe.structuredContent, {
+    success: true,
+    mimeType: process.env.PROBE_FIXTURE ? "image/webp" : "image/png",
+    bytes: fixture.length,
+    sha256: createHash("sha256").update(fixture).digest("hex"),
+  });
+  assert.deepEqual(outbound, ["/bad", "/large", "/ok"]);
   for (const invalid of [
     { html: "<p>bad</p>" },
     { title: " " },

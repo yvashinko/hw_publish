@@ -1,0 +1,109 @@
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { z } from "zod";
+
+const limit = 8 * 1024 * 1024;
+
+async function inspect(url: URL) {
+  const response = await fetch(url.href, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(10000),
+    cache: "no-store",
+  });
+  const reader = response.body?.getReader();
+  if (!reader) throw Error();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    if (
+      response.status !== 200 ||
+      Number(response.headers.get("content-length")) > limit
+    )
+      throw Error();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > limit) throw Error();
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.length;
+  }
+  // Transport diagnostic only. This is not a full image decoder.
+  const signature = String.fromCharCode(...bytes.subarray(0, 16));
+  const mimeType =
+    signature.startsWith("\x89PNG\r\n\x1a\n") &&
+    signature.endsWith("IHDR") &&
+    size >= 45
+      ? "image/png"
+      : signature.startsWith("\xff\xd8\xff") &&
+          bytes.at(-2) === 255 &&
+          bytes.at(-1) === 217
+        ? "image/jpeg"
+        : signature.startsWith("RIFF") &&
+            signature.slice(8, 15) === "WEBPVP8" &&
+            size >= 20 &&
+            new DataView(bytes.buffer).getUint32(4, true) === size - 8
+          ? "image/webp"
+          : null;
+  if (!mimeType) throw Error();
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return {
+    success: true,
+    mimeType,
+    bytes: size,
+    sha256: Array.from(new Uint8Array(digest), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join(""),
+  };
+}
+
+export function registerImageProbe(server: McpServer) {
+  server.registerTool(
+    "test_image_upload",
+    {
+      description:
+        "Only on explicit request, test transfer of one generated or attached non-sensitive PNG, JPEG or WebP (up to 8 MiB). Use the actual ChatGPT file reference. Never invent a URL or ID. Checks signature and byte count without publishing or storing the file.",
+      inputSchema: z.strictObject({
+        image: z.object({
+          file_id: z.string().min(1).max(256),
+          download_url: z.string().min(1).max(8192),
+        }),
+      }),
+      _meta: { "openai/fileParams": ["image"] },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ image }) => {
+      const fail = (text: string) => ({
+        isError: true,
+        content: [{ type: "text" as const, text }],
+      });
+      try {
+        const url = new URL(image.download_url);
+        if (
+          url.protocol !== "https:" ||
+          url.port ||
+          url.username ||
+          url.password ||
+          !/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)
+        )
+          return fail("File reference received, unsupported download origin.");
+        const data = await inspect(url);
+        return {
+          structuredContent: data,
+          content: [{ type: "text" as const, text: JSON.stringify(data) }],
+        };
+      } catch {
+        return fail(
+          "File reference received, but download or image signature check failed.",
+        );
+      }
+    },
+  );
+}

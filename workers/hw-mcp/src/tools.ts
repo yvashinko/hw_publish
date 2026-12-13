@@ -1,3 +1,4 @@
+import { registerImageProbe } from "./image-probe";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { publish } from "./storage";
@@ -22,6 +23,7 @@ function failure(text: string) {
 export function createServer(env: Env) {
   const info = { name: "homework-mcp", version: "0.1.0" };
   const server = new McpServer(info);
+  registerImageProbe(server);
   server.registerTool(
     "ping",
     {
