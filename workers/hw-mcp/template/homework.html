@@ -405,9 +405,7 @@
       const rows = [],
         scores = [],
         controls = [],
-        checked = groups.map(
-          (_, i) => saved.check === true || saved.checked?.[i] === true,
-        );
+        checked = groups.map(() => false);
       const titles = {
         multiple_choice: "Multiple choice",
         gap_fill: "Fill in the gaps",
@@ -537,7 +535,7 @@
         bar.value = done;
         $("#count").textContent = done + " of " + total + " answered";
         try {
-          localStorage.setItem(key, JSON.stringify({ values, check, checked }));
+          localStorage.setItem(key, JSON.stringify({ values }));
         } catch {}
         const points = groups.map(() => 0);
         let correct = 0;
@@ -616,7 +614,7 @@
         clearReview();
         scrollTo(0, 0);
       };
-      update(saved.check === true);
+      update();
     </script>
   </body>
 </html>

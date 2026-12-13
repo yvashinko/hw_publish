@@ -400,6 +400,19 @@ test("Streamable HTTP → R2 → student page", async (t) => {
         assert.equal(await ui.locator("nav a").count(), 5);
         assert.equal(await ui.locator("textarea").count(), 2);
         assert.doesNotMatch(await ui.innerText("header"), /Olga English Tutor/);
+        await ui.evaluate(() => {
+          localStorage.setItem(
+            "oet-v1:" + location.pathname,
+            JSON.stringify({
+              values: [],
+              checked: [true, true],
+              check: false,
+            }),
+          );
+        });
+        await ui.reload();
+        assert.equal(await ui.locator(".feedback:not(:empty)").count(), 0);
+        assert.equal(await ui.locator("output:not(:empty)").count(), 0);
         await ui.locator("label").nth(1).click();
         await ui.reload();
         assert.equal(await ui.locator(":checked").count(), 1);
