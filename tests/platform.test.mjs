@@ -397,11 +397,44 @@ test("Streamable HTTP → R2 → student page", async (t) => {
             path: process.env.PREVIEW_DIR + "/" + width + ".png",
             fullPage: true,
           });
+        assert.equal(await ui.locator("nav a").count(), 5);
+        assert.equal(await ui.locator("textarea").count(), 2);
+        assert.doesNotMatch(await ui.innerText("header"), /Olga English Tutor/);
         await ui.locator("label").nth(1).click();
         await ui.reload();
         assert.equal(await ui.locator(":checked").count(), 1);
-        const inputs = ui.locator("input[type=text]");
+        const inputs = ui.locator("input[type=text],textarea");
+        const cards = ui.locator("main section");
+        assert.equal(await ui.locator(".check-section").count(), 5);
+        assert.equal(await ui.locator(".show-answers").count(), 5);
+        await cards.first().locator(".check-section").click();
+        assert.equal(
+          await ui.innerText("section:first-child output"),
+          "1/1 correct",
+        );
+        assert.equal(await ui.locator(".feedback:not(:empty)").count(), 1);
         await inputs.first().fill("wrong");
+        const second = cards.nth(1);
+        await second.locator(".check-section").click();
+        assert.equal(await second.locator("output").innerText(), "0/2 correct");
+        assert.equal(await ui.locator(".empty").count(), 1);
+        assert.equal(await ui.locator("#result").isVisible(), false);
+        await second.locator(".show-answers").click();
+        assert.equal(await ui.locator(".answer-key:visible").count(), 1);
+        assert.match(
+          await second.locator(".answer-key").innerText(),
+          /visited/,
+        );
+        assert.equal(await inputs.first().inputValue(), "wrong");
+        assert.equal(await ui.innerText("#count"), "2 of 6 answered");
+        await second.locator(".show-answers").click();
+        assert.equal(await ui.locator(".answer-key:visible").count(), 0);
+        await inputs.first().fill("wrong again");
+        assert.equal(await second.locator("output").innerText(), "");
+        assert.equal(
+          await ui.innerText("section:first-child output"),
+          "1/1 correct",
+        );
         await ui.click("#check");
         assert.equal(await ui.innerText("strong"), "17%");
         assert.equal(await ui.locator(".empty").count(), 4);
