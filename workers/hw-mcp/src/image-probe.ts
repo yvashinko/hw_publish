@@ -84,16 +84,21 @@ export function registerImageProbe(server: McpServer) {
         isError: true,
         content: [{ type: "text" as const, text }],
       });
+      const url = URL.parse(image.download_url);
+      if (!url) return fail("INVALID_DOWNLOAD_URL");
+      if (url.protocol !== "https:") return fail("HTTPS_REQUIRED");
+      if (url.port) return fail("NONSTANDARD_PORT");
+      if (url.username || url.password) return fail("URL_CREDENTIALS");
+      if (!/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)) {
+        // Only report a bounded DNS name. Never echo the signed request.
+        const host =
+          /^(?:[a-z0-9-]{1,63}\.)+[a-z]{2,63}$/.test(url.hostname) &&
+          url.hostname.length <= 253
+            ? url.hostname
+            : "redacted";
+        return fail("UNSUPPORTED_HOST " + host);
+      }
       try {
-        const url = new URL(image.download_url);
-        if (
-          url.protocol !== "https:" ||
-          url.port ||
-          url.username ||
-          url.password ||
-          !/^(?:[a-z0-9-]+\.)*oaiusercontent\.com$/.test(url.hostname)
-        )
-          return fail("File reference received, unsupported download origin.");
         const data = await inspect(url);
         return {
           structuredContent: data,

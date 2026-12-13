@@ -162,10 +162,23 @@ test("Streamable HTTP → R2 → student page", async (t) => {
       name: probe.name,
       arguments: { image: { file_id: "file-test", download_url } },
     });
+  for (const [url, reason] of [
+    [
+      "https://oaiusercontent.com.invalid/private?sig=private#private",
+      "UNSUPPORTED_HOST oaiusercontent.com.invalid",
+    ],
+    ["https://private:private@oaiusercontent.com/?private", "URL_CREDENTIALS"],
+    ["http://oaiusercontent.com/?private", "HTTPS_REQUIRED"],
+    ["https://oaiusercontent.com:444/private", "NONSTANDARD_PORT"],
+    ["private", "INVALID_DOWNLOAD_URL"],
+    ["https://[::1]/private", "UNSUPPORTED_HOST redacted"],
+  ]) {
+    const failure = await upload(url);
+    assert.equal(failure.isError, true);
+    assert.equal(failure.content[0].text, reason);
+    assert.doesNotMatch(JSON.stringify(failure), /private|file-test/);
+  }
   for (const url of [
-    "https://oaiusercontent.com.invalid/?private",
-    "https://user@oaiusercontent.com/?private",
-    "http://oaiusercontent.com/?private",
     "https://files.oaiusercontent.com/bad?private",
     "https://files.oaiusercontent.com/large?private",
   ]) {
