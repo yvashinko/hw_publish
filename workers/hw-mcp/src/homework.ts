@@ -28,7 +28,17 @@ const exercise = z.strictObject({
     "sentence_transformation",
     "error_correction",
   ]),
-  instruction: text(200),
+  instruction: text(1000).describe(
+    "Full instructions, without numbering. Keep instructions out of question text.",
+  ),
+  wordBank: z
+    .array(text(100))
+    .min(1)
+    .max(100)
+    .optional()
+    .describe(
+      "Supply words or phrases for this exercise here, never in the first question. Preserve the intended display order.",
+    ),
   questions: z.array(question).min(1).max(30),
 });
 const reference = z.object({ file_id: text(256), download_url: text(8192) });
@@ -64,30 +74,43 @@ const escape = (s: string) =>
 const fits = (html: string) =>
   new TextEncoder().encode(html).length <= 512 * 1024;
 
+// Remove only a matching ordinal followed by punctuation and whitespace.
+// Years, decimal numbers and numbers within a sentence remain part of the task.
+function unnumber(value: string, ordinal: number) {
+  const match = value.match(/^(\d{1,3})[.)]\s+(?=\S)/);
+  return match && Number(match[1]) === ordinal
+    ? value.slice(match[0].length)
+    : value;
+}
+
 function prepare(lesson: Lesson) {
   let count = 0;
-  const groups = lesson.exercises.map(({ type, instruction, questions }) => ({
-    type,
-    instruction,
-    questions: questions.map(({ answer, ...q }) => {
-      const answers = Array.isArray(answer) ? answer : [answer];
-      const options = type === "true_false" ? ["True", "False"] : q.options;
-      const choices = options?.map(normalize);
-      if (
-        ++count > 100 ||
-        (type === "multiple_choice") !== Boolean(q.options) ||
-        (type === "gap_fill" && q.text.split("___").length !== 2) ||
-        choices?.includes("") ||
-        (choices && new Set(choices).size !== choices.length) ||
-        answers.some(
-          (a) => !normalize(a) || (choices && !choices.includes(normalize(a))),
-        ) ||
-        (choices && new Set(answers.map(normalize)).size === choices.length)
-      )
-        throw Error("Invalid questions");
-      return { ...q, answers };
+  const groups = lesson.exercises.map(
+    ({ type, instruction, wordBank, questions }, i) => ({
+      type,
+      instruction: unnumber(instruction, i + 1),
+      wordBank,
+      questions: questions.map(({ answer, ...q }, j) => {
+        const answers = Array.isArray(answer) ? answer : [answer];
+        const options = type === "true_false" ? ["True", "False"] : q.options;
+        const choices = options?.map(normalize);
+        if (
+          ++count > 100 ||
+          (type === "multiple_choice") !== Boolean(q.options) ||
+          (type === "gap_fill" && q.text.split("___").length !== 2) ||
+          choices?.includes("") ||
+          (choices && new Set(choices).size !== choices.length) ||
+          answers.some(
+            (a) =>
+              !normalize(a) || (choices && !choices.includes(normalize(a))),
+          ) ||
+          (choices && new Set(answers.map(normalize)).size === choices.length)
+        )
+          throw Error("Invalid questions");
+        return { ...q, text: unnumber(q.text, j + 1), answers };
+      }),
     }),
-  }));
+  );
   const fields: Record<string, string> = {
     title: escape(lesson.title),
     level: lesson.level,

@@ -105,7 +105,7 @@ export function createServer(env: Env) {
     "publish_homework",
     {
       description:
-        "Preferred for standard interactive English homework. Publish only on explicit request. Provide plain JSON content, no HTML, CSS, JS or personal data. Optional decorative image only if appropriate and already available. If generation fails, omit image. If imageIncluded is false, still return the published URL and do not republish.",
+        "Preferred for standard interactive English homework. Publish only on explicit request. Provide plain JSON content, no HTML, CSS, JS or personal data. Never number exercises or questions. Put the complete directions in instruction and any word list in exercise.wordBank. Optional decorative image only if appropriate and already available. If generation fails, omit image. If imageIncluded is false, still return the published URL and do not republish.",
       inputSchema: homework,
       _meta: { "openai/fileParams": ["image"] },
       annotations: {

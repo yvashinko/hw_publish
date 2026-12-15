@@ -148,12 +148,27 @@
         flex-wrap: wrap;
       }
       .bank {
-        margin: 1rem 0;
+        margin: 1rem 0 1.25rem;
+        background: #e9f2ed;
+        border: 1px solid #c5dbce;
+        padding: 0.85rem 1rem 1rem;
+        border-radius: 0.85rem;
+      }
+      .bank b {
+        flex-basis: 100%;
+        font-size: 0.875rem;
+        letter-spacing: 0.035em;
       }
       .bank span {
-        padding: 0.1rem 0.55rem;
-        background: var(--cream);
-        border-radius: 0.4rem;
+        padding: 0.15rem 0.65rem;
+        background: white;
+        border: 1px solid #c5dbce;
+        border-radius: 0.5rem;
+        max-width: 100%;
+      }
+      section p,
+      .q {
+        white-space: pre-line;
       }
       .q {
         position: relative;
@@ -413,7 +428,7 @@
         sentence_transformation: "Sentence transformation",
         error_correction: "Error correction",
       };
-      groups.forEach(({ type, instruction, questions }, i) => {
+      groups.forEach(({ type, instruction, wordBank, questions }, i) => {
         const section = add($("main"), "section"),
           title = i + 1 + ". " + titles[type];
         section.id = "exercise-" + (i + 1);
@@ -421,22 +436,32 @@
         const heading = add(section, "h2", title);
         scores.push(add(heading, "span"));
         const bank =
+          !wordBank &&
           type === "gap_fill" &&
           instruction.match(/^Use each word once:\s*([^.?!]+)\.\s*(.*)$/i);
         if (bank && /[,;]/.test(bank[1])) {
-          add(section, "p", ("Use each word once. " + bank[2]).trim());
+          instruction = ("Use each word once. " + bank[2]).trim();
+          wordBank = bank[1]
+            .split(/[,;]/)
+            .map((word) => word.trim())
+            .filter(Boolean);
+        }
+        add(section, "p", instruction);
+        if (wordBank?.length) {
           const words = add(section, "div", "", "bank");
-          for (const word of bank[1].split(/[,;]/))
-            add(words, "span", word.trim());
-        } else add(section, "p", instruction);
+          words.setAttribute("role", "group");
+          words.setAttribute("aria-label", "Word bank");
+          add(words, "b", "Word bank");
+          for (const word of wordBank) add(words, "span", word);
+        }
         const keys = [];
         questions.forEach(
-          ({ text: prompt, answers, explanation: hint, options }) => {
+          ({ text: prompt, answers, explanation: hint, options }, j) => {
             const index = rows.length,
               n = index + 1,
               box = add(section, "div", "", "q"),
               prev = saved.values?.[index] || "";
-            box.dataset.n = n;
+            box.dataset.n = j + 1;
             const choice = ["multiple_choice", "true_false"].includes(type);
             if (choice) {
               box.append(prompt);

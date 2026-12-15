@@ -289,6 +289,8 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   for (const invalid of [
     { html: "x" },
     { level: "A9" },
+    { exercises: [{ ...lesson.exercises[1], instruction: "a".repeat(1001) }] },
+    { exercises: [{ ...lesson.exercises[1], wordBank: [" "] }] },
     {
       exercises: [
         {
@@ -304,6 +306,23 @@ test("Streamable HTTP → R2 → student page", async (t) => {
   assert.equal(schema.annotations.readOnlyHint, false);
   assert.deepEqual(schema._meta["openai/fileParams"], ["image"]);
   assert.equal(schema.inputSchema.required.includes("image"), false);
+  const bankExample = {
+    ...lesson.exercises[1],
+    instruction: "1) " + "x".repeat(997),
+    wordBank: [
+      "visited",
+      "saw",
+      "</script><script>window.injected=true</script>",
+    ],
+    questions: [
+      { text: "1. He ___ the museum.", answer: "visited" },
+      { text: "2) She ___ the bus.", answer: "saw" },
+      { text: "3.14 is ___ than three.", answer: "greater" },
+    ],
+  };
+  const bankPage = (await homework({ exercises: [bankExample] }))
+    .structuredContent;
+  assert.ok(bankPage?.success);
   const before = (await bucket.list()).objects.length;
   const illustrated = (await homework({ image: ref("/header") }))
     .structuredContent;
@@ -473,6 +492,18 @@ test("Streamable HTTP → R2 → student page", async (t) => {
         assert.equal(await ui.innerText("strong"), "100%");
         await ui.click("#reset");
         assert.equal(await ui.locator(":checked").count(), 0);
+        await ui.goto(bankPage.url);
+        assert.equal(await ui.innerText("section p"), "x".repeat(997));
+        assert.deepEqual(
+          await ui.locator("section p + .bank span").allTextContents(),
+          bankExample.wordBank,
+        );
+        assert.equal(await ui.locator(".bank + .q").count(), 1);
+        assert.deepEqual(
+          await ui.locator(".q > span:first-child").allTextContents(),
+          ["He ", "She ", "3.14 is "],
+        );
+        assert.equal(await ui.evaluate(() => !!window.injected), false);
         await ui.goto(compact.url);
         assert.equal(await ui.evaluate(() => !!window.injected), false);
         assert.equal(await ui.locator("img").count(), 0);
