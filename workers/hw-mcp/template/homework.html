@@ -178,6 +178,21 @@
       .q:last-child {
         padding-bottom: 0;
       }
+      .cue {
+        display: block;
+        width: fit-content;
+        max-width: 100%;
+        background: #fbf2da;
+        color: #624718;
+        border-left: 3px solid #bc9952;
+        border-radius: 0.35rem;
+        padding: 0.18rem 0.65rem;
+        margin: 0.55rem 0;
+        font-weight: 650;
+      }
+      .q > .cue:first-child {
+        margin-top: 0;
+      }
       .q:before {
         content: attr(data-n) ".";
         position: absolute;
@@ -456,15 +471,29 @@
         }
         const keys = [];
         questions.forEach(
-          ({ text: prompt, answers, explanation: hint, options }, j) => {
+          ({ text: prompt, answers, explanation: hint, options, cue }, j) => {
             const index = rows.length,
               n = index + 1,
               box = add(section, "div", "", "q"),
               prev = saved.values?.[index] || "";
             box.dataset.n = j + 1;
             const choice = ["multiple_choice", "true_false"].includes(type);
+            let questionText = prompt;
+            if (cue) {
+              if (type === "gap_fill") {
+                const split = prompt.lastIndexOf("\n", prompt.indexOf("___"));
+                if (split > 0) {
+                  add(box, "div", prompt.slice(0, split).trim());
+                  questionText = prompt.slice(split + 1);
+                }
+              } else {
+                add(box, "span", prompt);
+                questionText = "";
+              }
+              add(box, "div", cue, "cue").id = "cue-" + n;
+            }
             if (choice) {
-              box.append(prompt);
+              box.append(questionText);
               const list = add(box, "div", "", "opts");
               list.role = "radiogroup";
               list.setAttribute("aria-label", prompt);
@@ -481,9 +510,11 @@
               }
             } else {
               const gap = type === "gap_fill",
-                [left, right] = gap ? prompt.split("___") : [prompt];
+                [left, right] = gap
+                  ? questionText.split("___")
+                  : [questionText];
               if (!gap) box.classList.add("long");
-              add(box, "span", left);
+              if (left || gap) add(box, "span", left);
               const field = add(box, gap ? "input" : "textarea");
               if (gap) field.type = "text";
               else field.rows = 2;
@@ -505,7 +536,10 @@
             box
               .querySelectorAll("input,textarea")
               .forEach((el) =>
-                el.setAttribute("aria-describedby", feedback.id),
+                el.setAttribute(
+                  "aria-describedby",
+                  cue ? "cue-" + n + " " + feedback.id : feedback.id,
+                ),
               );
             rows.push({
               box,

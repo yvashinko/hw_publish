@@ -318,6 +318,12 @@ test("Streamable HTTP → R2 → student page", async (t) => {
       { text: "1. He ___ the museum.", answer: "visited" },
       { text: "2) She ___ the bus.", answer: "saw" },
       { text: "3.14 is ___ than three.", answer: "greater" },
+      {
+        text: "Make time for reading.\nYou should ___ for reading.",
+        cue: "carve out time",
+        answer: "carve out time",
+      },
+      { text: "___ home.", cue: "<b>go</b>", answer: "go" },
     ],
   };
   const bankPage = (await homework({ exercises: [bankExample] }))
@@ -499,6 +505,22 @@ test("Streamable HTTP → R2 → student page", async (t) => {
           bankExample.wordBank,
         );
         assert.equal(await ui.locator(".bank + .q").count(), 1);
+        assert.deepEqual(await ui.locator(".cue").allTextContents(), [
+          "carve out time",
+          "<b>go</b>",
+        ]);
+        assert.equal(await ui.locator(".cue b").count(), 0);
+        assert.equal(
+          await ui.locator(".q > div:first-child + .cue + span").textContent(),
+          "You should ",
+        );
+        assert.equal(
+          await ui
+            .locator(".cue + span + input")
+            .first()
+            .getAttribute("aria-describedby"),
+          "cue-4 f4",
+        );
         assert.deepEqual(
           await ui.locator(".q > span:first-child").allTextContents(),
           ["He ", "She ", "3.14 is "],

@@ -4,6 +4,11 @@ import { checkSource, downloadImage } from "./image-probe";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const question = z.strictObject({
+  cue: text(160)
+    .optional()
+    .describe(
+      "Word or expression the learner must use, without brackets. Do not repeat it in text. For a two-sentence gap_fill put the original sentence on the first line and the sentence with ___ on the next line.",
+    ),
   text: text(400).describe(
     "Use exactly one ___ for gap_fill. For correction and transformation supply the original sentence.",
   ),
